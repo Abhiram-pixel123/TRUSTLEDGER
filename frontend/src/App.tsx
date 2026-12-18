@@ -8,7 +8,9 @@ import { MemoryConstellationView } from './components/views/MemoryConstellationV
 import { OverviewView } from './components/views/OverviewView'
 import { SectionShell } from './components/views/SectionShell'
 import {
+  ApiError,
   clearStoredToken,
+  demoLogin,
   fetchMe,
   getStoredToken,
   setStoredToken,
@@ -22,6 +24,8 @@ export function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [demoLoading, setDemoLoading] = useState(false)
+  const [demoError, setDemoError] = useState<string | null>(null)
 
   const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
     setAuthMode(mode)
@@ -40,9 +44,28 @@ export function App() {
       setStoredToken(accessToken)
       setToken(accessToken)
       setUser(authUser)
+      setDemoError(null)
     },
     [],
   )
+
+  const handleLaunchDemo = useCallback(async () => {
+    setDemoError(null)
+    setDemoLoading(true)
+    try {
+      const tokenResponse = await demoLogin()
+      const authUser = await fetchMe(tokenResponse.access_token)
+      handleAuthenticated(tokenResponse.access_token, authUser)
+    } catch (err) {
+      setDemoError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reach the TrustLedger backend API for demo login.',
+      )
+    } finally {
+      setDemoLoading(false)
+    }
+  }, [handleAuthenticated])
 
   useEffect(() => {
     if (!token) {
@@ -72,7 +95,12 @@ export function App() {
   return (
     <>
       {!token ? (
-        <PublicLandingPage onOpenAuth={openAuthModal} />
+        <PublicLandingPage
+          onOpenAuth={openAuthModal}
+          onLaunchDemo={() => void handleLaunchDemo()}
+          demoLoading={demoLoading}
+          demoError={demoError}
+        />
       ) : activeSection === 'memory-constellation' ? (
         <MemoryConstellationView
           token={token}

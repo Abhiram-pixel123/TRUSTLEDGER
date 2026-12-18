@@ -5,9 +5,6 @@ import {
   CheckCircle2,
   Database,
   FileCheck2,
-  GitBranch,
-  Lock,
-  Shield,
   type LucideIcon,
 } from 'lucide-react'
 import { WorkflowStageIllustration } from './CyberIllustrations'
@@ -75,27 +72,6 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
       { label: 'REJECT', detail: 'False Signal' },
       { label: 'AUDIT', detail: 'Retained Truth' },
     ],
-  },
-]
-
-const CAPABILITIES = [
-  {
-    title: 'STRICT TENANT & BANK ISOLATION',
-    description:
-      'Every organization operates inside its own JWT-enforced database scope and dedicated Hindsight memory bank (trustledger_org_*).',
-    icon: Lock,
-  },
-  {
-    title: 'VERIFIED FACTS VS. AI HYPOTHESES',
-    description:
-      'Reports and findings explicitly separate source-reported observations and human-confirmed facts from unverified AI hypotheses.',
-    icon: Shield,
-  },
-  {
-    title: 'MEMORY CONSTELLATION GRAPH',
-    description:
-      'Explore actual incidents, shared entities (vendors, emails, domains, invoice IDs), and verified vs. unverified relationships interactively.',
-    icon: GitBranch,
   },
 ]
 
@@ -283,32 +259,6 @@ export function WorkflowFoldersSection() {
               reduceMotion={reduceMotion}
             />
           ))}
-        </div>
-
-        {/* 3 Capability Sections below */}
-        <div
-          id="capabilities"
-          className="mt-20 grid grid-cols-1 gap-6 lg:grid-cols-3"
-        >
-          {CAPABILITIES.map((cap) => {
-            const Icon = cap.icon
-            return (
-              <div
-                key={cap.title}
-                className="rounded-2xl border border-white/10 bg-[#0b0b10] p-6 transition-colors duration-300 hover:border-indigo-400/35"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-400">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 font-mono text-xs font-semibold tracking-[0.16em] text-white uppercase">
-                  {cap.title}
-                </h3>
-                <p className="mt-2.5 text-xs leading-relaxed text-neutral-400">
-                  {cap.description}
-                </p>
-              </div>
-            )
-          })}
         </div>
       </div>
     </section>

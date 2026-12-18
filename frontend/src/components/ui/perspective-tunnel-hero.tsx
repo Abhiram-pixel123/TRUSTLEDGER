@@ -13,39 +13,39 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const IMAGES = [
   {
-    src: "https://cdn.21st.dev/assets/mirror/c3/c3fbd2afa140223999a441b32ed986f61d473930002708df805a81532a326aac.jpg",
+    src: "/assets/tunnel-ribbons.jpg",
     title: "Evidence Provenance",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/9d/9d8b2f675a5814476ada3736ce439bcda23c5c389e0ebf9b25d8a0c09f3bbcfe.jpg",
+    src: "/assets/tunnel-crystals.jpg",
     title: "Tenant Bank Isolation",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/8b/8bb738bf2f00d7f7ed3c3ec034adb9938ad38f4be4ac191d632a6a11ad525574.jpg",
+    src: "/assets/tunnel-spheres.jpg",
     title: "Hindsight Retain",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/ac/ac5ac700b188d7ef16ee9dab868098b59f15c440db3f71d4e8c03262a3287577.jpg",
+    src: "/assets/tunnel-waves.jpg",
     title: "Contextual Recall",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/ef/ef25eff6ce655fba459b3b7e7711524dc92499aa18f6c7dbea9a0fcc56a8f908.jpg",
+    src: "/assets/tunnel-particles.jpg",
     title: "Grounded Reflect",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/f2/f28b370a5dcbf76240f1504579c4b05fc0ff0bb990a42aff8dc2f73a5dc46072.jpg",
+    src: "/assets/tunnel-ribbons.jpg",
     title: "Human Verification",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/f2/f26a1eac85704dda924820392dedfb72d51d8261d35354f83b35d683617295f3.jpg",
+    src: "/assets/tunnel-particles.jpg",
     title: "Memory Constellation",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/77/7755d23eaaa0aa5b403343f44afa7a29b2d06d3065fe54c602b14ba01d00f2aa.jpg",
+    src: "/assets/tunnel-crystals.jpg",
     title: "Immutable Audit",
   },
   {
-    src: "https://cdn.21st.dev/assets/mirror/65/657317761fe9058a1d43711b13c543a71eb5199b7a5d9abf4c28479674e39cf7.jpg",
+    src: "/assets/tunnel-spheres.jpg",
     title: "TrustLedger Ops",
   },
 ];
@@ -109,6 +109,7 @@ interface TunnelCardProps {
   pointer: { x: MotionValue<number>; y: MotionValue<number> };
   total: number;
   stage: StageDimensions;
+  reduceMotion: boolean | null;
 }
 
 function TunnelCard({
@@ -117,7 +118,9 @@ function TunnelCard({
   pointer,
   total,
   stage,
+  reduceMotion,
 }: TunnelCardProps) {
+  const [loaded, setLoaded] = useState(false);
   const staggerSpan = 0.55;
   const start = (card.index / total) * (1 - staggerSpan);
   const end = start + staggerSpan;
@@ -161,19 +164,39 @@ function TunnelCard({
       }}
       className="pointer-events-auto absolute top-1/2 left-1/2 aspect-[4/5] cursor-pointer will-change-transform select-none"
     >
-      <div className="group relative h-full w-full overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl shadow-black/90 ring-1 ring-white/15 transition-all duration-500 hover:shadow-indigo-500/25 hover:ring-indigo-400/70">
+      <motion.div
+        animate={
+          reduceMotion
+            ? undefined
+            : {
+                y: [0, -6, 0],
+              }
+        }
+        transition={{
+          duration: 4.5 + (card.index % 3) * 0.9,
+          delay: (card.index % 4) * 0.45,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+        whileHover={reduceMotion ? undefined : { scale: 1.03 }}
+        className="group relative h-full w-full overflow-hidden rounded-2xl bg-[#07070d] shadow-2xl shadow-black/90 ring-1 ring-white/15 transition-all duration-500 hover:shadow-indigo-500/30 hover:ring-indigo-400/75"
+      >
         <img
           src={card.item.src}
           alt={card.item.title}
           draggable={false}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+          onLoad={() => setLoaded(true)}
+          className={[
+            "h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-110 group-hover:brightness-110",
+            loaded ? "opacity-100" : "opacity-0",
+          ].join(" ")}
         />
-        <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/80 via-black/10 to-transparent p-4 sm:p-5">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent flex items-end p-4 sm:p-5">
           <span className="font-mono text-xs tracking-widest text-white/95 uppercase drop-shadow-md sm:text-sm">
             {card.item.title}
           </span>
         </div>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
@@ -303,6 +326,7 @@ export default function PerspectiveTunnelHero({
               pointer={pointer}
               total={TUNNEL_CARDS.length}
               stage={stage}
+              reduceMotion={reduce}
             />
           ))}
         </div>
