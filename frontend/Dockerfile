@@ -11,7 +11,10 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm run build
 
 FROM nginx:stable-alpine
-COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+ENV PORT=80 \
+    API_UPSTREAM=api:8000 \
+    NGINX_ENVSUBST_FILTER=^(PORT|API_UPSTREAM)$
+COPY frontend/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /workspace/frontend/dist /usr/share/nginx/html
 
 EXPOSE 80

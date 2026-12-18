@@ -23,3 +23,20 @@ def test_production_settings_accept_a_long_jwt_secret():
     )
 
     assert settings.environment == "production"
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql"])
+def test_settings_normalize_railway_postgres_urls(scheme):
+    settings = Settings(
+        database_url=f"{scheme}://user:password@postgres.railway.internal:5432/railway"
+    )
+
+    assert settings.database_url == (
+        "postgresql+psycopg://user:password@postgres.railway.internal:5432/railway"
+    )
+
+
+def test_settings_preserve_non_postgres_database_urls():
+    settings = Settings(database_url="sqlite+pysqlite:///./trustledger-local.db")
+
+    assert settings.database_url == "sqlite+pysqlite:///./trustledger-local.db"

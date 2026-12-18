@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,14 @@ class Settings(BaseSettings):
         extra="ignore",
         case_sensitive=False,
     )
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, value: str) -> str:
+        scheme, separator, remainder = value.partition("://")
+        if separator and scheme.casefold() in {"postgres", "postgresql"}:
+            return f"postgresql+psycopg://{remainder}"
+        return value
 
     @model_validator(mode="after")
     def validate_production_jwt_secret(self) -> "Settings":
