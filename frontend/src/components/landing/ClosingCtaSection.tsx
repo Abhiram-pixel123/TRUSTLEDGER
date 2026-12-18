@@ -4,6 +4,7 @@ import { ArrowRight, Sparkles, UserPlus } from 'lucide-react'
 interface ClosingCtaSectionProps {
   onOpenAuth: (mode?: 'login' | 'register') => void
   onLaunchDemo: () => void
+  demoEnabled: boolean
   demoLoading?: boolean
   demoError?: string | null
 }
@@ -20,6 +21,7 @@ const ORBIT_PARTICLES = [
 export function ClosingCtaSection({
   onOpenAuth,
   onLaunchDemo,
+  demoEnabled,
   demoLoading = false,
   demoError = null,
 }: ClosingCtaSectionProps) {
@@ -114,7 +116,9 @@ export function ClosingCtaSection({
 
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-300">
           Provision an isolated organization workspace, sign in to your
-          existing tenant, or launch an authenticated Demo Analyst session.
+          existing tenant.
+          {demoEnabled &&
+            ' You can also launch a development Demo Analyst session.'}
         </p>
 
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
@@ -136,18 +140,20 @@ export function ClosingCtaSection({
             <ArrowRight className="h-4 w-4" />
           </button>
 
-          <button
-            type="button"
-            disabled={demoLoading}
-            onClick={onLaunchDemo}
-            className="inline-flex items-center gap-2 rounded-xl border border-purple-400/45 bg-purple-500/20 px-5 py-3 text-xs font-semibold text-purple-100 backdrop-blur-md transition-all hover:border-purple-300/70 hover:bg-purple-500/30 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Sparkles className="h-4 w-4 text-purple-300" />
-            {demoLoading ? 'Launching Demo...' : 'Launch Demo Analyst'}
-          </button>
+          {demoEnabled && (
+            <button
+              type="button"
+              disabled={demoLoading}
+              onClick={onLaunchDemo}
+              className="inline-flex items-center gap-2 rounded-xl border border-purple-400/45 bg-purple-500/20 px-5 py-3 text-xs font-semibold text-purple-100 backdrop-blur-md transition-all hover:border-purple-300/70 hover:bg-purple-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4 text-purple-300" />
+              {demoLoading ? 'Launching Demo...' : 'Launch Demo Analyst'}
+            </button>
+          )}
         </div>
 
-        {demoError && (
+        {demoEnabled && demoError && (
           <p
             role="alert"
             className="mt-4 rounded-lg border border-rose-500/35 bg-rose-500/15 px-4 py-2 text-xs text-rose-200 backdrop-blur-md"

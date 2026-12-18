@@ -9,3 +9,17 @@ def test_settings_reject_invalid_hindsight_timeout_and_request_limit():
         Settings(hindsight_timeout_seconds=0)
     with pytest.raises(ValidationError):
         Settings(max_request_bytes=0)
+
+
+def test_production_settings_require_a_long_jwt_secret():
+    with pytest.raises(ValidationError, match="JWT_SECRET_KEY"):
+        Settings(environment="production", jwt_secret_key="too-short")
+
+
+def test_production_settings_accept_a_long_jwt_secret():
+    settings = Settings(
+        environment="production",
+        jwt_secret_key="unit-test-secret-value-long-enough-for-jwt",
+    )
+
+    assert settings.environment == "production"

@@ -136,6 +136,12 @@ def demo_login(
     db: Session = Depends(get_db),
     hindsight: HindsightService = Depends(get_hindsight_service),
 ) -> TokenResponse:
+    if get_settings().environment.strip().casefold() != "development":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Not found",
+        )
+
     user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
     if user is None:
         user = _create_tenant_and_user(

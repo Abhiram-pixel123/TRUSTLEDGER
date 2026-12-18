@@ -19,6 +19,8 @@ export function PublicLandingPage({
   demoLoading = false,
   demoError = null,
 }: PublicLandingPageProps) {
+  const demoEnabled = import.meta.env.DEV
+
   return (
     <div className="min-h-screen w-full bg-black text-white">
       {/* Persistent Public Navigation */}
@@ -124,6 +126,7 @@ export function PublicLandingPage({
         onLaunchDemo={onLaunchDemo}
         demoLoading={demoLoading}
         demoError={demoError}
+        demoEnabled={demoEnabled}
       />
     </div>
   )

@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
 from app.api.dependencies import get_db, get_hindsight_service
+from app.api.routes import auth as auth_routes
+from app.core.config import Settings
 from app.core.security import create_access_token
 from app.database.models import Incident, Organization
 from app.main import app
@@ -42,6 +44,36 @@ def test_api_does_not_expose_another_organization_incident(
                 f"/api/incidents/{private_id}",
                 headers={"Authorization": f"Bearer {token}"},
             )
+        assert response.status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_demo_login_is_hidden_outside_development(
+    db_engine, monkeypatch
+):
+    session_factory = sessionmaker(
+        bind=db_engine, autoflush=False, expire_on_commit=False
+    )
+
+    def override_db():
+        with session_factory() as db:
+            yield db
+
+    fake_hindsight = Mock(spec=HindsightService)
+    monkeypatch.setattr(
+        auth_routes,
+        "get_settings",
+        lambda: Settings(
+            environment="production",
+            jwt_secret_key="unit-test-secret-value-long-enough-for-jwt",
+        ),
+    )
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_hindsight_service] = lambda: fake_hindsight
+    try:
+        with TestClient(app) as client:
+            response = client.post("/api/auth/demo")
         assert response.status_code == 404
     finally:
         app.dependency_overrides.clear()
