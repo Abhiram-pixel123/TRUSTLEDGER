@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #050507;
+  --color-navy-900: #0B0B0F;
+  --color-navy-850: #111117;
+  --color-navy-800: #16161E;
+  --color-navy-700: #1F1F2B;
+  --color-teal-400: #818CF8;
+  --color-teal-300: #A5B4FC;
+  --color-teal-200: #C7D2FE;
+  --color-teal-500: #6366F1;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+.bg-cyber-grid {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.09), transparent 55%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 36px 36px, 36px 36px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272A;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6366F1;
+}
