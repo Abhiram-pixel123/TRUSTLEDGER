@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, TypeVar
 
 from hindsight_client import Hindsight
@@ -27,10 +28,14 @@ class HindsightService:
             if api_key:
                 client_options["api_key"] = api_key
         self._client = Hindsight(**client_options)
+        self._executor = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="hindsight-sdk"
+        )
+        self._closed = False
 
     def _execute(self, operation: str, call: Callable[[], T]) -> T:
         try:
-            return call()
+            return self._executor.submit(call).result()
         except (ApiException, HTTPError, OSError) as exc:
             raise HindsightUnavailable(
                 f"Hindsight {operation} request failed"
@@ -141,4 +146,10 @@ class HindsightService:
         return {"status": "ok", "api_version": version.api_version}
 
     def close(self) -> None:
-        self._client.close()
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            self._executor.submit(self._client.close).result()
+        finally:
+            self._executor.shutdown(wait=True)

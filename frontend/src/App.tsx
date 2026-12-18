@@ -98,7 +98,6 @@ export function App() {
         <PublicLandingPage
           onOpenAuth={openAuthModal}
           onLaunchDemo={() => void handleLaunchDemo()}
-          demoEnabled={import.meta.env.DEV}
           demoLoading={demoLoading}
           demoError={demoError}
         />
@@ -149,7 +148,6 @@ export function App() {
         initialMode={authMode}
         onClose={() => setLoginOpen(false)}
         onAuthenticated={handleAuthenticated}
-        demoEnabled={import.meta.env.DEV}
       />
     </>
   )

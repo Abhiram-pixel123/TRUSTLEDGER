@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.api.dependencies import get_db, get_hindsight_service
 from app.core.security import create_access_token
-from app.database.models import Incident
+from app.database.models import Incident, Organization
 from app.main import app
 from app.services.hindsight_service import HindsightService
 
@@ -43,5 +43,46 @@ def test_api_does_not_expose_another_organization_incident(
                 headers={"Authorization": f"Bearer {token}"},
             )
         assert response.status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_memory_status_retries_unavailable_organization_bank(db_engine, tenants):
+    organization, user, _other_organization, _other_user = tenants
+    organization.hindsight_status = "unavailable"
+    session_factory = sessionmaker(
+        bind=db_engine, autoflush=False, expire_on_commit=False
+    )
+    with session_factory() as db:
+        db.merge(organization)
+        db.commit()
+
+    def override_db():
+        with session_factory() as db:
+            yield db
+
+    fake_hindsight = Mock(spec=HindsightService)
+    fake_hindsight.check_status.return_value = {
+        "status": "ok",
+        "api_version": "1.3.2",
+    }
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_hindsight_service] = lambda: fake_hindsight
+    token = create_access_token(user.id, organization.id)
+    try:
+        with TestClient(app) as client:
+            response = client.get(
+                "/api/memory/status",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["bank_status"] == "ready"
+        fake_hindsight.ensure_bank.assert_called_once_with(
+            organization.hindsight_bank_id,
+            organization.name,
+        )
+        with session_factory() as db:
+            assert db.get(Organization, organization.id).hindsight_status == "ready"
     finally:
         app.dependency_overrides.clear()

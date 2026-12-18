@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import AuthContext, get_auth_context, get_hindsight_service
+from app.core.exceptions import HindsightUnavailable
 from app.database.connection import get_db
-from app.database.models import AuditLog
+from app.database.models import AuditLog, Organization
 from app.schemas.memory import (
     MemoryRecallResponse,
     MemoryRetainRequest,
@@ -20,14 +21,31 @@ router = APIRouter()
 
 @router.get("/status", response_model=MemoryStatusResponse)
 def memory_status(
-    _context: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+    context: AuthContext = Depends(get_auth_context),
     hindsight: HindsightService = Depends(get_hindsight_service),
 ) -> MemoryStatusResponse:
     result = hindsight.check_status()
+    organization = db.get(Organization, context.organization.id)
+    if organization is None:
+        raise RuntimeError("Authenticated organization is missing")
+
+    if organization.hindsight_status != "ready":
+        try:
+            hindsight.ensure_bank(
+                organization.hindsight_bank_id,
+                organization.name,
+            )
+        except HindsightUnavailable:
+            organization.hindsight_status = "unavailable"
+        else:
+            organization.hindsight_status = "ready"
+        db.commit()
+
     return MemoryStatusResponse(
         status=result["status"],
         api_version=result.get("api_version"),
-        bank_status=context.organization.hindsight_status,
+        bank_status=organization.hindsight_status,
     )
 
 

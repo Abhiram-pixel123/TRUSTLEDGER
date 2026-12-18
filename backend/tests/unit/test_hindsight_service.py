@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+from concurrent.futures import ThreadPoolExecutor
+from threading import Thread, get_ident
 from time import sleep
 
 import pytest
@@ -98,5 +99,25 @@ def test_hindsight_event_loop_runtime_error_is_reported_as_unavailable():
     try:
         with pytest.raises(HindsightUnavailable, match="health check request failed"):
             service.check_status()
+    finally:
+        service.close()
+
+
+def test_hindsight_calls_use_one_worker_thread():
+    service = HindsightService(
+        Settings(
+            database_url="sqlite://",
+            hindsight_base_url="http://127.0.0.1:8888",
+        )
+    )
+    try:
+        with ThreadPoolExecutor(max_workers=4) as callers:
+            results = list(
+                callers.map(
+                    lambda _: service._execute("test", get_ident),
+                    range(12),
+                )
+            )
+        assert len(set(results)) == 1
     finally:
         service.close()

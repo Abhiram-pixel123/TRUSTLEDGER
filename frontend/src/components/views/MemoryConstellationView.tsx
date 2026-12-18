@@ -30,6 +30,7 @@ import {
   fetchIncidents,
   recallMemories,
 } from '../../lib/api'
+import { addSyntheticDemoIncidents } from '../../lib/demoIncidents'
 import {
   buildConstellationGraph,
   type ConstellationEdgeData,
@@ -75,6 +76,17 @@ const edgeTypes = {
   constellation: ConstellationEdge,
 }
 
+async function fetchAllIncidents(token: string): Promise<IncidentRead[]> {
+  const pageSize = 100
+  const allIncidents: IncidentRead[] = []
+
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await fetchIncidents(token, { offset, limit: pageSize })
+    allIncidents.push(...page)
+    if (page.length < pageSize) return allIncidents
+  }
+}
+
 type SelectionState =
   | { kind: 'incident'; data: IncidentNodeData }
   | { kind: 'entity'; data: EntityNodeData }
@@ -93,6 +105,12 @@ export function MemoryConstellationView({
   const [relationships, setRelationships] = useState<RelationshipRead[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [relationshipWarning, setRelationshipWarning] = useState<string | null>(
+    null,
+  )
+  const [seedingDemo, setSeedingDemo] = useState(false)
+  const [demoSeedMessage, setDemoSeedMessage] = useState<string | null>(null)
+  const [demoSeedError, setDemoSeedError] = useState<string | null>(null)
 
   const [statusFilter, setStatusFilter] = useState('all')
   const [showIsolated, setShowIsolated] = useState(true)
@@ -108,13 +126,15 @@ export function MemoryConstellationView({
     if (!token) {
       setIncidents([])
       setRelationships([])
+      setRelationshipWarning(null)
       setSelection(null)
       return
     }
     setLoading(true)
     setError(null)
+    setRelationshipWarning(null)
     try {
-      const incidentList = await fetchIncidents(token, { offset: 0, limit: 100 })
+      const incidentList = await fetchAllIncidents(token)
       setIncidents(incidentList)
 
       const relResults = await Promise.allSettled(
@@ -122,6 +142,7 @@ export function MemoryConstellationView({
       )
 
       const deduped = new Map<string, RelationshipRead>()
+      let failedRelationshipRequests = 0
       for (const res of relResults) {
         if (res.status === 'fulfilled') {
           for (const rel of res.value) {
@@ -133,9 +154,16 @@ export function MemoryConstellationView({
         ) {
           onSessionExpired()
           return
+        } else {
+          failedRelationshipRequests += 1
         }
       }
       setRelationships(Array.from(deduped.values()))
+      setRelationshipWarning(
+        failedRelationshipRequests > 0
+          ? `Persisted relationships could not be loaded for ${failedRelationshipRequests} incident${failedRelationshipRequests === 1 ? '' : 's'}. Shared-entity links are still shown as leads, not proof.`
+          : null,
+      )
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         onSessionExpired()
@@ -154,6 +182,35 @@ export function MemoryConstellationView({
   useEffect(() => {
     void loadConstellation()
   }, [loadConstellation])
+
+  const handleAddDemoIncidents = async () => {
+    if (!token) return
+    setSeedingDemo(true)
+    setDemoSeedMessage(null)
+    setDemoSeedError(null)
+    try {
+      const result = await addSyntheticDemoIncidents(token)
+      await loadConstellation()
+      setDemoSeedMessage(
+        result.created > 0
+          ? `Added ${result.created} synthetic demo incident${result.created === 1 ? '' : 's'}; ${result.alreadyPresent} already existed.`
+          : `All ${result.alreadyPresent} synthetic demo incidents are already in this tenant.`,
+      )
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        onSessionExpired()
+        return
+      }
+      setDemoSeedError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to add synthetic demo incidents.',
+      )
+      await loadConstellation()
+    } finally {
+      setSeedingDemo(false)
+    }
+  }
 
   // Recall Hindsight memories when a node is expanded
   useEffect(() => {
@@ -396,12 +453,24 @@ export function MemoryConstellationView({
           </div>
           {developmentPreview && (
             <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide text-amber-200">
-              Development · data may be synthetic
+              Development · tenant data
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {developmentPreview && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-amber-400/30 bg-amber-500/5 text-amber-100 hover:bg-amber-500/15 hover:text-white"
+              onClick={() => void handleAddDemoIncidents()}
+              disabled={seedingDemo}
+            >
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              {seedingDemo ? 'Adding demo cases…' : 'Add synthetic demo cases'}
+            </Button>
+          )}
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -445,7 +514,33 @@ export function MemoryConstellationView({
           <span>{error}</span>
         </div>
       )}
-
+      {demoSeedError && (
+        <div
+          role="alert"
+          className="z-30 flex items-center gap-2 border-b border-rose-500/30 bg-rose-500/10 px-6 py-2.5 text-xs text-rose-300"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{demoSeedError}</span>
+        </div>
+      )}
+      {demoSeedMessage && (
+        <div
+          role="status"
+          className="z-30 border-b border-amber-500/30 bg-amber-500/10 px-6 py-2.5 text-center text-xs text-amber-100"
+        >
+          {demoSeedMessage} Synthetic examples remain clearly labeled and are
+          not verified relationships.
+        </div>
+      )}
+      {relationshipWarning && (
+        <div
+          role="status"
+          className="z-30 flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-6 py-2.5 text-xs text-amber-200"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{relationshipWarning}</span>
+        </div>
+      )}
       {/* Full-Viewport Interactive Graph Canvas */}
       <div className="relative flex-1 bg-black">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.12)_0%,transparent_70%)]" />
@@ -464,14 +559,14 @@ export function MemoryConstellationView({
               {error
                 ? 'Unable to load the graph'
                 : incidents.length === 0
-                  ? 'No incidents in this workspace yet'
+                  ? 'No persisted incidents for this tenant yet'
                   : 'No incidents match the active filters'}
             </p>
             <p className="mt-1 max-w-sm text-xs text-neutral-400">
               {error
                 ? 'The tenant data request failed. Check the alert above and retry.'
                 : incidents.length === 0
-                  ? 'Create an incident to start an entity-isolation graph. Shared entities are leads, not proof of a relationship.'
+                  ? 'This graph uses this tenant\'s persisted incidents and relationships. Create a real incident to populate it; shared entities are leads, not proof of a relationship.'
                   : 'Choose All Relationships or turn on Show isolated to broaden the graph.'}
             </p>
             {!error && incidents.length === 0 && (
@@ -730,8 +825,9 @@ export function MemoryConstellationView({
                 {selection.kind === 'entity' && (
                   <div className="space-y-3">
                     <p className="text-neutral-300">
-                      Shared entity extracted from verified/candidate
-                      relationship evidence.
+                      Entity attached to tenant incident evidence. A shared
+                      entity is an investigative lead, not proof of a
+                      relationship.
                     </p>
                     <div className="border-t border-white/10 pt-3">
                       <div className="mb-2 flex items-center">
