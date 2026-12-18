@@ -45,6 +45,12 @@ export interface EvidenceRead {
   created_at: string
 }
 
+export interface IncidentEntityRead {
+  id: string
+  entity_type: EntityType
+  entity_value: string
+}
+
 export interface IncidentRead {
   id: string
   title: string
@@ -56,6 +62,7 @@ export interface IncidentRead {
   created_at: string
   updated_at: string
   evidence: EvidenceRead[]
+  entities: IncidentEntityRead[]
   memory_status: MemoryRetentionStatus
 }
 
@@ -183,6 +190,7 @@ export interface DependencyStatus {
 export interface HealthReadyResponse {
   status: string
   dependencies: {
+    database?: DependencyStatus
     postgres?: DependencyStatus
     hindsight?: DependencyStatus
     [key: string]: DependencyStatus | undefined

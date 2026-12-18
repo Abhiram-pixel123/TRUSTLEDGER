@@ -138,6 +138,23 @@ export function buildConstellationGraph(
     connectedIncidentIds.add(rel.target_incident_id)
   }
 
+  const entityIncidentIds = new Map<string, Set<string>>()
+  for (const incident of incidents) {
+    for (const entity of incident.entities) {
+      const entityKey = `entity:${entity.id}`
+      const incidentIds = entityIncidentIds.get(entityKey) ?? new Set<string>()
+      incidentIds.add(incident.id)
+      entityIncidentIds.set(entityKey, incidentIds)
+    }
+  }
+  for (const incidentIds of entityIncidentIds.values()) {
+    if (incidentIds.size > 1) {
+      for (const incidentId of incidentIds) {
+        connectedIncidentIds.add(incidentId)
+      }
+    }
+  }
+
   // Collect incident IDs to display
   const incidentIdsToRender: string[] = []
   for (const inc of incidents) {
@@ -211,6 +228,25 @@ export function buildConstellationGraph(
       incidentIds: Set<string>
     }
   >()
+
+  const renderedIncidentIds = new Set(incidentIdsToRender)
+  for (const incident of incidents) {
+    if (!renderedIncidentIds.has(incident.id)) continue
+    for (const entity of incident.entities) {
+      const entityKey = `entity:${entity.id}`
+      const existing = entityMap.get(entityKey) ?? {
+        ref: {
+          entityKey,
+          entityId: entity.id,
+          entityType: entity.entity_type,
+          entityValue: entity.entity_value,
+        },
+        incidentIds: new Set<string>(),
+      }
+      existing.incidentIds.add(incident.id)
+      entityMap.set(entityKey, existing)
+    }
+  }
 
   for (const rel of filteredRelationships) {
     const style = getRelationshipEdgeStyle(rel.verification_status)

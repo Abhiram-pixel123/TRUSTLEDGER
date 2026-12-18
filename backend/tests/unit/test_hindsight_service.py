@@ -21,6 +21,8 @@ def test_hindsight_connection_failure_is_explicit():
     try:
         with pytest.raises(HindsightUnavailable):
             service.check_status()
+        with pytest.raises(HindsightUnavailable):
+            service.ensure_bank("trustledger_test", "Synthetic Test")
     finally:
         service.close()
 
@@ -79,3 +81,22 @@ def test_hindsight_request_timeout_is_explicit():
         server.shutdown()
         server.server_close()
         thread.join(timeout=1)
+
+
+def test_hindsight_event_loop_runtime_error_is_reported_as_unavailable():
+    service = HindsightService(
+        Settings(
+            database_url="sqlite://",
+            hindsight_base_url="http://127.0.0.1:8888",
+        )
+    )
+
+    def fail_health_check():
+        raise RuntimeError("Timeout context manager should be used inside a task")
+
+    service._client.get_version = fail_health_check
+    try:
+        with pytest.raises(HindsightUnavailable, match="health check request failed"):
+            service.check_status()
+    finally:
+        service.close()

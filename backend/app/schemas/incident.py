@@ -47,6 +47,14 @@ class EvidenceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class EntityRead(BaseModel):
+    id: UUID
+    entity_type: str
+    entity_value: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class IncidentRead(BaseModel):
     id: UUID
     title: str
@@ -58,6 +66,7 @@ class IncidentRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     evidence: list[EvidenceRead] = Field(default_factory=list)
+    entities: list[EntityRead] = Field(default_factory=list)
     memory_status: Literal["not_requested", "pending", "retained", "failed"] = (
         "not_requested"
     )

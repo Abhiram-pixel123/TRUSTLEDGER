@@ -9,7 +9,7 @@ from app.database.base import Base
 from app.database.models.common import TimestampMixin, utc_now
 
 if TYPE_CHECKING:
-    from app.database.models.entities import IncidentEntity
+    from app.database.models.entities import Entity, IncidentEntity
     from app.database.models.evidence import Evidence
     from app.database.models.investigations import Investigation
 
@@ -43,3 +43,7 @@ class Incident(Base, TimestampMixin):
     investigations: Mapped[list["Investigation"]] = relationship(
         back_populates="incident", cascade="all, delete-orphan"
     )
+
+    @property
+    def entities(self) -> list["Entity"]:
+        return [link.entity for link in self.entity_links]

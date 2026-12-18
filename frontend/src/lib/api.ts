@@ -30,6 +30,41 @@ export class ApiError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+export function readinessFromApiError(
+  error: unknown,
+): HealthReadyResponse | null {
+  if (!isRecord(error) || error.status !== 503) return null
+  if (!isRecord(error.detail) || !isRecord(error.detail.dependencies)) {
+    return null
+  }
+
+  const dependencies: HealthReadyResponse['dependencies'] = {}
+  for (const name of ['database', 'postgres', 'hindsight'] as const) {
+    const dependency = error.detail.dependencies[name]
+    if (!isRecord(dependency) || typeof dependency.status !== 'string') {
+      continue
+    }
+    dependencies[name] = {
+      status: dependency.status,
+      ...(typeof dependency.api_version === 'string'
+        ? { api_version: dependency.api_version }
+        : {}),
+    }
+  }
+
+  return {
+    status:
+      typeof error.detail.status === 'string'
+        ? error.detail.status
+        : 'not_ready',
+    dependencies,
+  }
+}
+
 export function getStoredToken(): string | null {
   try {
     return sessionStorage.getItem(TOKEN_STORAGE_KEY)

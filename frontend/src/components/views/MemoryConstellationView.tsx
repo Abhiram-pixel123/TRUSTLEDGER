@@ -18,6 +18,7 @@ import {
   Link as LinkIcon,
   Lock,
   Network,
+  Plus,
   RefreshCw,
   ShieldAlert,
   X,
@@ -58,9 +59,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 
 interface MemoryConstellationViewProps {
   token: string | null
+  developmentPreview: boolean
   onOpenLogin: () => void
   onSessionExpired: () => void
   onExit?: () => void
+  onCreateIncident: () => void
 }
 
 const nodeTypes = {
@@ -80,9 +83,11 @@ type SelectionState =
 
 export function MemoryConstellationView({
   token,
+  developmentPreview,
   onOpenLogin,
   onSessionExpired,
   onExit,
+  onCreateIncident,
 }: MemoryConstellationViewProps) {
   const [incidents, setIncidents] = useState<IncidentRead[]>([])
   const [relationships, setRelationships] = useState<RelationshipRead[]>([])
@@ -281,6 +286,13 @@ export function MemoryConstellationView({
     return map
   }, [incidents])
 
+  const relationshipRecordCount = rawEdges.filter(
+    (edge) => edge.data?.kind === 'relationship',
+  ).length
+  const sharedEntityLinkCount = rawEdges.filter(
+    (edge) => edge.data?.kind === 'entity-link',
+  ).length
+
   const handleNodeClick = (
     _: React.MouseEvent,
     node: Node<ConstellationNodeData>,
@@ -377,16 +389,23 @@ export function MemoryConstellationView({
               </h1>
             </div>
             <p className="font-mono text-[10px] text-neutral-400">
-              {nodes.length} nodes · {relationships.length} relationships
+              {nodes.length} nodes · {relationshipRecordCount} relationship
+              {relationshipRecordCount === 1 ? '' : ' records'} ·{' '}
+              {sharedEntityLinkCount} shared-entity links
             </p>
           </div>
+          {developmentPreview && (
+            <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide text-amber-200">
+              Development · data may be synthetic
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter relationships by verification status"
+            aria-label="Filter persisted relationships by verification status"
             className="rounded-lg border border-white/15 bg-black px-3 py-1.5 text-xs text-neutral-200 focus:border-indigo-400 focus:outline-none"
           >
             <option value="all">All Relationships</option>
@@ -438,15 +457,33 @@ export function MemoryConstellationView({
           </div>
         ) : nodes.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <Network className="h-10 w-10 text-neutral-600" />
+            <Network
+              className={`h-10 w-10 ${error ? 'text-rose-400' : 'text-neutral-600'}`}
+            />
             <p className="mt-3 text-sm font-semibold text-white">
-              No graph nodes to display
+              {error
+                ? 'Unable to load the graph'
+                : incidents.length === 0
+                  ? 'No incidents in this workspace yet'
+                  : 'No incidents match the active filters'}
             </p>
             <p className="mt-1 max-w-sm text-xs text-neutral-400">
-              {incidents.length === 0
-                ? 'No incidents exist for this organization yet.'
-                : 'No incidents match the active relationship filter.'}
+              {error
+                ? 'The tenant data request failed. Check the alert above and retry.'
+                : incidents.length === 0
+                  ? 'Create an incident to start an entity-isolation graph. Shared entities are leads, not proof of a relationship.'
+                  : 'Choose All Relationships or turn on Show isolated to broaden the graph.'}
             </p>
+            {!error && incidents.length === 0 && (
+              <Button
+                className="mt-4"
+                onClick={onCreateIncident}
+                size="sm"
+              >
+                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                Create first incident
+              </Button>
+            )}
           </div>
         ) : (
           <ReactFlow
@@ -505,19 +542,23 @@ export function MemoryConstellationView({
         <div className="pointer-events-none absolute bottom-4 left-4 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-white/15 bg-black/85 px-3.5 py-2 font-mono text-[10px] text-neutral-300 backdrop-blur-md">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 bg-cyan-400" />
-            Verified Relationship
+            Confirmed relationship
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 border-t-2 border-dashed border-purple-400" />
-            Unverified Association
+            Unverified relationship
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 border-t-2 border-dashed border-rose-400" />
-            Rejected
+            Rejected relationship
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
+            Shared entity link · not proof
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full border border-indigo-400 bg-black" />
-            Entity
+            Entity node
           </span>
         </div>
 

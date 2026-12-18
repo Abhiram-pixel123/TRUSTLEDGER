@@ -6,29 +6,45 @@ OpenAPI/Swagger UI is served at `/docs`; the JSON specification is at
 ## Authentication
 
 All organisation-specific routes require `Authorization: Bearer <token>`.
-Obtain a token with:
+Obtain a token with email and password. `organization_id` is optional because
+user email addresses are unique across organizations:
 
 ```http
 POST /api/auth/token
 Content-Type: application/json
 
 {
-  "organization_id": "UUID",
   "email": "investigator@example.test",
   "password": "..."
 }
 ```
 
-An administrator account is created through the backend CLI, not a public
-registration API. `GET /api/auth/me` returns the authenticated user and
-organisation context.
+Create a workspace and its first administrator with:
+
+```http
+POST /api/auth/register
+Content-Type: application/json
+
+{
+  "organization_name": "Acme Operations",
+  "email": "analyst@example.test",
+  "password": "at-least-eight-characters"
+}
+```
+
+The response contains a bearer token. If Hindsight is unavailable during
+workspace provisioning, the account is still created and can sign in; the
+registration response reports that memory-dependent features may be degraded.
+`POST /api/auth/demo` provides the demo account only when the backend
+`ENVIRONMENT` is `development`. `GET /api/auth/me` returns the authenticated
+user and organization context.
 
 ## Health
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Liveness |
-| GET | `/api/health/ready` | PostgreSQL and Hindsight readiness; returns 503 if either is unavailable |
+| GET | `/api/health/ready` | Database and Hindsight readiness; returns 503 if either is unavailable |
 
 ## Incidents
 
@@ -44,7 +60,9 @@ Creation accepts `title`, `description`, `incident_type`, optional `occurred_at`
 `severity`, evidence records, and explicit entities. Evidence descriptions and
 source references are bounded; source references are not fetched by TrustLedger.
 The response includes `memory_status` (`retained`, `failed`, or `pending`) so a
-Hindsight outage is visible.
+Hindsight outage is visible. Incident responses also include the organisation-
+scoped `entities` referenced by that incident, allowing the constellation graph
+to connect shared entities before an investigation creates relationship records.
 
 PATCH can update incident fields and optionally replace the explicit `entities`
 list. If `entities` is omitted, explicitly supplied entities are preserved while

@@ -31,7 +31,7 @@ export function ConstellationEdge({
   const isDimmed = Boolean(edgeData?.isDimmed && !isHighlighted)
   const isRelationship = edgeData?.kind === 'relationship'
 
-  let stroke = '#71717a'
+  let stroke = '#94a3b8'
   let dashArray: string | undefined = '3 3'
 
   if (isRelationship && edgeData.relationship) {

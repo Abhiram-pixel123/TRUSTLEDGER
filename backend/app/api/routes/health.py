@@ -17,12 +17,15 @@ def health() -> dict[str, str]:
 @router.get("/health/ready", tags=["health"])
 def readiness(request: Request) -> dict[str, object]:
     dependencies: dict[str, dict[str, str]] = {}
+    database_dependency = (
+        "postgres" if engine.dialect.name == "postgresql" else "database"
+    )
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-        dependencies["postgres"] = {"status": "ok"}
+        dependencies[database_dependency] = {"status": "ok"}
     except SQLAlchemyError:
-        dependencies["postgres"] = {"status": "unavailable"}
+        dependencies[database_dependency] = {"status": "unavailable"}
 
     try:
         hindsight: HindsightService = request.app.state.hindsight_service

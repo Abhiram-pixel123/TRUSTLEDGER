@@ -89,7 +89,10 @@ def list_incidents(
     statement = (
         select(Incident)
         .where(Incident.organization_id == organization_id)
-        .options(selectinload(Incident.evidence))
+        .options(
+            selectinload(Incident.evidence),
+            selectinload(Incident.entity_links).selectinload(IncidentEntity.entity),
+        )
         .order_by(Incident.created_at.desc())
         .offset(offset)
         .limit(limit)
@@ -106,7 +109,10 @@ def get_incident(
             Incident.id == incident_id,
             Incident.organization_id == organization_id,
         )
-        .options(selectinload(Incident.evidence))
+        .options(
+            selectinload(Incident.evidence),
+            selectinload(Incident.entity_links).selectinload(IncidentEntity.entity),
+        )
     )
 
 

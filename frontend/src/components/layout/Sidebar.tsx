@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Shield, X } from 'lucide-react'
+import { fetchHealthReady, readinessFromApiError } from '../../lib/api'
+import type { HealthReadyResponse } from '../../types/api'
 import { NAV_ITEMS, type NavSectionId } from '../../types/navigation'
 
 interface SidebarProps {
@@ -18,10 +21,57 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const [healthReady, setHealthReady] = useState<HealthReadyResponse | null>(
+    null,
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    const refreshHealth = async () => {
+      try {
+        const response = await fetchHealthReady()
+        if (!cancelled) setHealthReady(response)
+      } catch (error) {
+        if (!cancelled) setHealthReady(readinessFromApiError(error))
+      }
+    }
+
+    void refreshHealth()
+    const interval = window.setInterval(() => void refreshHealth(), 30_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+    }
+  }, [])
+
   const handleSelect = (id: NavSectionId) => {
     onSelectSection(id)
     onCloseMobile()
   }
+
+  const unavailableServices: string[] = []
+  if (
+    healthReady &&
+    healthReady.dependencies.database?.status !== 'ok' &&
+    healthReady.dependencies.postgres?.status !== 'ok'
+  ) {
+    unavailableServices.push('Database unavailable')
+  }
+  if (healthReady?.dependencies.hindsight?.status !== 'ok') {
+    unavailableServices.push('Hindsight unavailable')
+  }
+  const serviceStatusLabel =
+    healthReady?.status === 'ready'
+      ? 'Services healthy'
+      : healthReady
+        ? unavailableServices.join(' · ') || 'Services degraded'
+        : 'Service health unavailable'
+  const statusDotClass =
+    healthReady?.status === 'ready'
+      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
+      : healthReady
+        ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+        : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.7)]'
 
   const sidebarContent = (
     <div className="flex h-full flex-col border-r border-white/10 bg-[#09090c]">
@@ -114,6 +164,7 @@ export function Sidebar({
       {/* Footer status */}
       <div className="border-t border-white/10 p-3">
         <div
+          title={serviceStatusLabel}
           className={[
             'flex items-center gap-2.5 rounded-lg border border-white/10 bg-black/70 px-3 py-2',
             collapsed ? 'justify-center px-2' : '',
@@ -121,7 +172,7 @@ export function Sidebar({
         >
           <span
             aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.85)]"
+            className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass}`}
           />
           {!collapsed && (
             <div className="min-w-0">
@@ -129,7 +180,7 @@ export function Sidebar({
                 Tenant Isolated
               </p>
               <p className="truncate font-mono text-[10px] text-neutral-500">
-                Hindsight Memory Active
+                {serviceStatusLabel}
               </p>
             </div>
           )}

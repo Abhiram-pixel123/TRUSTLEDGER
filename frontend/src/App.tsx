@@ -98,15 +98,18 @@ export function App() {
         <PublicLandingPage
           onOpenAuth={openAuthModal}
           onLaunchDemo={() => void handleLaunchDemo()}
+          demoEnabled={import.meta.env.DEV}
           demoLoading={demoLoading}
           demoError={demoError}
         />
       ) : activeSection === 'memory-constellation' ? (
         <MemoryConstellationView
           token={token}
+          developmentPreview={import.meta.env.DEV}
           onOpenLogin={() => openAuthModal('login')}
           onSessionExpired={handleLogout}
           onExit={() => setActiveSection('overview')}
+          onCreateIncident={() => setActiveSection('incidents')}
         />
       ) : (
         <DashboardLayout
@@ -146,6 +149,7 @@ export function App() {
         initialMode={authMode}
         onClose={() => setLoginOpen(false)}
         onAuthenticated={handleAuthenticated}
+        demoEnabled={import.meta.env.DEV}
       />
     </>
   )

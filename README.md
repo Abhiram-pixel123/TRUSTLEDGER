@@ -1,17 +1,19 @@
 # TrustLedger
 
-TrustLedger is a backend-only, organisation-isolated fraud investigation API
-for synthetic vendor-payment fraud and business email compromise (BEC) cases.
-PostgreSQL is the source of truth for incidents, evidence, findings, feedback,
-relationships, and audits. Hindsight is the persistent memory and historical
-reasoning backbone; it is not replaced by a local keyword index.
+TrustLedger is an organisation-isolated fraud investigation application for
+synthetic vendor-payment fraud and business email compromise (BEC) cases. The
+React frontend uses a FastAPI backend. PostgreSQL is the source of truth for
+incidents, evidence, findings, feedback, relationships, and audits. Hindsight
+is the persistent memory and historical reasoning backbone; it is not replaced
+by a local keyword index.
 
 ## Status
 
 Implemented: PostgreSQL models and Alembic migration, organisation-scoped
-authentication, incident/evidence APIs, Hindsight bank setup and retain/recall/
-reflect adapter, structured investigation reports, proposed relationships,
-feedback auditing, retryable memory retention, Docker Compose, and unit tests.
+authentication, React frontend, incident/evidence APIs, Hindsight bank setup
+and retain/recall/reflect adapter, structured investigation reports, proposed
+relationships, feedback auditing, retryable memory retention, Docker Compose,
+and unit tests.
 
 Still requires live-service verification: PostgreSQL and Hindsight are not
 assumed available just because the API starts. The real Hindsight integration
@@ -43,7 +45,7 @@ separate persistent Docker volumes.
 
 - API and Swagger: `http://127.0.0.1:8000/docs`
 - Liveness: `http://127.0.0.1:8000/api/health`
-- Readiness (PostgreSQL and Hindsight): `http://127.0.0.1:8000/api/health/ready`
+- Readiness (database and Hindsight): `http://127.0.0.1:8000/api/health/ready`
 - Local Hindsight API: `http://127.0.0.1:8888`
 
 Create the first organisation and administrator through the server-side CLI:
@@ -74,11 +76,38 @@ py -m venv .venv
 The `hindsight-client` dependency is pinned to the verified 1.3.x SDK API
 range. Hindsight itself needs an LLM provider configured on its server.
 
+For a frontend-only authentication demo without Docker, run the API against a
+local SQLite database from `backend` (this creates `trustledger-local.db`):
+
+```powershell
+$env:ENVIRONMENT = "development"
+$env:DATABASE_URL = "sqlite+pysqlite:///./trustledger-local.db"
+$env:JWT_SECRET_KEY = "replace-with-a-random-secret-at-least-32-characters"
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+In another terminal, run the frontend:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the Vite URL shown in the terminal. The demo credentials shown by the
+login screen work only when `ENVIRONMENT=development`. Organization
+registration provisions a Hindsight bank; if Hindsight is unavailable, the
+account is created and can still sign in, while memory-dependent features are
+reported as degraded.
+
 ## API outline
 
 Organisation-specific endpoints require a bearer token. Obtain one with
-`POST /api/auth/token`, supplying `organization_id`, `email`, and `password`.
-There is deliberately no public organisation-registration endpoint.
+`POST /api/auth/token`, supplying `email` and `password`; `organization_id`
+may also be supplied when needed. `POST /api/auth/register` provisions a
+workspace and administrator. `POST /api/auth/demo` is available only in the
+development environment.
 
 - `GET /api/health`, `GET /api/health/ready`
 - `POST`, `GET /api/incidents`; `GET`, `PATCH /api/incidents/{incident_id}`

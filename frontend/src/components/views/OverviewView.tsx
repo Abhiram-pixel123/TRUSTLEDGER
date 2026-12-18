@@ -16,6 +16,7 @@ import {
   fetchIncidentRelationships,
   fetchIncidents,
   fetchMemoryStatus,
+  readinessFromApiError,
 } from '../../lib/api'
 import type {
   AuthUser,
@@ -116,12 +117,9 @@ export function OverviewView({
       setHealthReady(ready)
       setBackendReachable(true)
     } catch (err) {
-      if (err instanceof ApiError && err.status === 503 && err.detail) {
-        const detail = err.detail as Partial<HealthReadyResponse>
-        setHealthReady({
-          status: detail.status ?? 'not_ready',
-          dependencies: detail.dependencies ?? {},
-        })
+      const readiness = readinessFromApiError(err)
+      if (readiness) {
+        setHealthReady(readiness)
         setBackendReachable(true)
       } else {
         setHealthReady(null)
@@ -266,7 +264,10 @@ export function OverviewView({
     memoryStatus?.api_version ??
     healthReady?.dependencies?.hindsight?.api_version ??
     null
-  const postgresStatus = healthReady?.dependencies?.postgres?.status ?? null
+  const databaseStatus =
+    healthReady?.dependencies?.database?.status ??
+    healthReady?.dependencies?.postgres?.status ??
+    null
 
   return (
     <div className="space-y-6">
@@ -622,15 +623,15 @@ export function OverviewView({
               <div className="flex items-center justify-between py-3">
                 <span className="inline-flex items-center gap-1.5 text-slate-400">
                   <Database className="h-3.5 w-3.5 text-slate-500" />
-                  PostgreSQL
+                  Database
                 </span>
                 <span
                   className={[
                     'inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[11px] uppercase',
-                    memoryBadgeClass(postgresStatus ?? 'unknown'),
+                    memoryBadgeClass(databaseStatus ?? 'unknown'),
                   ].join(' ')}
                 >
-                  {postgresStatus ?? (backendReachable === false ? 'offline' : '—')}
+                  {databaseStatus ?? (backendReachable === false ? 'offline' : '—')}
                 </span>
               </div>
             </div>

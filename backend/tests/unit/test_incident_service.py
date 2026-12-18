@@ -2,14 +2,15 @@ from unittest.mock import Mock
 
 from app.core.exceptions import HindsightUnavailable
 from app.database.models import MemoryRetention
-from app.schemas.incident import IncidentCreate, IncidentUpdate
+from app.database.models import Entity, IncidentEntity
+from app.schemas.incident import IncidentCreate, IncidentRead, IncidentUpdate
 from app.services.hindsight_service import HindsightService
 from app.services.incident_service import (
     create_incident,
     get_incident,
+    list_incidents,
     update_incident,
 )
-from app.database.models import Entity, IncidentEntity
 from sqlalchemy import select
 
 
@@ -38,6 +39,20 @@ def test_incident_is_tenant_scoped_and_retained(db_session, tenants):
     )
 
     assert created.memory_status == "retained"
+    created_entities = {
+        (entity.entity_type, entity.entity_value) for entity in created.entities
+    }
+    assert {
+        ("vendor", "Fictional Vendor"),
+        ("email", "billing@vendor.example"),
+        ("domain", "vendor.example"),
+        ("invoice_id", "INV-2026-03"),
+    }.issubset(created_entities)
+    listed = list_incidents(db_session, organization.id)
+    serialized = IncidentRead.model_validate(listed[0])
+    assert {
+        (entity.entity_type, entity.entity_value) for entity in serialized.entities
+    } == created_entities
     assert get_incident(db_session, organization.id, created.id) is not None
     assert get_incident(db_session, other_organization.id, created.id) is None
     hindsight.retain.assert_called_once()

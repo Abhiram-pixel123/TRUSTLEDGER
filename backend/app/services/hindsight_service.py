@@ -31,7 +31,13 @@ class HindsightService:
     def _execute(self, operation: str, call: Callable[[], T]) -> T:
         try:
             return call()
-        except (ApiException, HTTPError, ConnectionError, TimeoutError) as exc:
+        except (ApiException, HTTPError, OSError) as exc:
+            raise HindsightUnavailable(
+                f"Hindsight {operation} request failed"
+            ) from exc
+        except RuntimeError as exc:
+            if str(exc) != "Timeout context manager should be used inside a task":
+                raise
             raise HindsightUnavailable(
                 f"Hindsight {operation} request failed"
             ) from exc
