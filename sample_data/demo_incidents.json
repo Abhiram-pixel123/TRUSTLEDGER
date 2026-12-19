@@ -53,5 +53,45 @@
         "source_reference": "demo://incident-c/invoice-001"
       }
     ]
+  },
+  {
+    "synthetic": true,
+    "title": "Synthetic duplicate payment instruction for Red Maple Logistics",
+    "description": "A synthetic accounts-payable ledger shows two pending transfers against invoice INV-DEMO-417 for fictional Red Maple Logistics. The duplicate may reflect a replayed instruction and requires confirmation against the original bank statement.",
+    "incident_type": "vendor_payment_fraud",
+    "severity": "high",
+    "entities": [
+      {"entity_type": "vendor", "value": "Red Maple Logistics"},
+      {"entity_type": "email", "value": "treasury@redmaple.example"},
+      {"entity_type": "invoice_id", "value": "INV-DEMO-417"},
+      {"entity_type": "vendor_id", "value": "RML-417"}
+    ],
+    "evidence": [
+      {
+        "evidence_type": "payment_record",
+        "description": "Synthetic ledger entry showing two pending transfers for the same invoice reference.",
+        "source_reference": "demo://incident-d/payment-001"
+      }
+    ]
+  },
+  {
+    "synthetic": true,
+    "title": "Synthetic lookalike remittance request for Willow Creek Services",
+    "description": "A fictional supplier, Willow Creek Services, requested that invoice INV-DEMO-518 be routed to a new account from ap@willowcreek-payments.example. The sender domain has not been confirmed as authorized; verify the request through a known contact.",
+    "incident_type": "business_email_compromise",
+    "severity": "medium",
+    "entities": [
+      {"entity_type": "vendor", "value": "Willow Creek Services"},
+      {"entity_type": "email", "value": "ap@willowcreek-payments.example"},
+      {"entity_type": "domain", "value": "willowcreek-payments.example"},
+      {"entity_type": "invoice_id", "value": "INV-DEMO-518"}
+    ],
+    "evidence": [
+      {
+        "evidence_type": "email",
+        "description": "Synthetic supplier message requesting a remittance change for invoice INV-DEMO-518.",
+        "source_reference": "demo://incident-e/email-001"
+      }
+    ]
   }
 ]

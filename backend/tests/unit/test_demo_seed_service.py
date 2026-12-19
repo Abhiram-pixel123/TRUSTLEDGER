@@ -80,37 +80,37 @@ def test_demo_seed_is_idempotent_and_only_writes_to_demo_tenant(db_session):
     first = seed_demo_incidents(db_session, records, hindsight)
     second = seed_demo_incidents(db_session, records, hindsight)
 
-    assert first.created_incidents == 3
+    assert first.created_incidents == len(records)
     assert first.skipped_incidents == 0
     assert second.created_incidents == 0
-    assert second.skipped_incidents == 3
+    assert second.skipped_incidents == len(records)
     assert first.organization_id == second.organization_id == demo_org.id
     assert db_session.scalar(
         select(func.count(Incident.id)).where(
             Incident.organization_id == demo_org.id
         )
-    ) == 3
+    ) == len(records)
     assert db_session.scalar(
         select(func.count(Evidence.id))
         .join(Incident, Evidence.incident_id == Incident.id)
         .where(Incident.organization_id == demo_org.id)
-    ) == 3
+    ) == len(records)
     assert db_session.scalar(
         select(func.count(Entity.id)).where(Entity.organization_id == demo_org.id)
-    ) == 5
+    ) == 13
     assert db_session.scalar(
         select(func.count(IncidentEntity.incident_id))
         .join(Incident, IncidentEntity.incident_id == Incident.id)
         .where(Incident.organization_id == demo_org.id)
-    ) == 9
+    ) == 17
     assert db_session.scalar(
         select(func.count(MemoryRetention.id)).where(
             MemoryRetention.organization_id == demo_org.id
         )
-    ) == 3
+    ) == len(records)
     assert db_session.scalar(
         select(func.count(AuditLog.id)).where(AuditLog.organization_id == demo_org.id)
-    ) == 3
+    ) == len(records)
     assert db_session.scalar(
         select(func.count(Incident.id)).where(
             Incident.organization_id == other_org.id
@@ -121,7 +121,7 @@ def test_demo_seed_is_idempotent_and_only_writes_to_demo_tenant(db_session):
             AuditLog.organization_id == other_org.id
         )
     ) == 0
-    assert hindsight.retain.call_count == 3
+    assert hindsight.retain.call_count == len(records)
     assert all(
         call.kwargs["bank_id"] == demo_org.hindsight_bank_id
         for call in hindsight.retain.call_args_list
