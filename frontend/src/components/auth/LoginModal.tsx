@@ -103,7 +103,7 @@ export function LoginModal({
         className="fixed inset-0 bg-black/80 backdrop-blur-sm"
       />
 
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/15 bg-[#0b0b0e] p-6 text-white shadow-2xl shadow-black/80">
+      <div className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0b0e] p-6 text-white shadow-2xl shadow-black/80">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-400/35 bg-indigo-500/15 text-indigo-400">

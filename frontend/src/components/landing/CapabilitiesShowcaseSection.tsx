@@ -24,7 +24,7 @@ const CAPABILITIES: CapabilityItem[] = [
     subtitle: 'JWT-Enforced Scope',
     description:
       'Every organization operates inside its own JWT-enforced database scope and dedicated Hindsight memory bank (trustledger_org_*).',
-    image: '/assets/tunnel-crystals.jpg',
+    image: '/assets/capability-isolation.jpg',
     glowColor: 'rgba(56, 189, 248, 0.35)',
     icon: Lock,
     layers: [
@@ -39,7 +39,7 @@ const CAPABILITIES: CapabilityItem[] = [
     subtitle: 'Epistemic Provenance',
     description:
       'Reports and findings explicitly separate source-reported observations and human-confirmed facts from unverified AI hypotheses.',
-    image: '/assets/tunnel-ribbons.jpg',
+    image: '/assets/capability-verified.jpg',
     glowColor: 'rgba(168, 85, 247, 0.38)',
     icon: Shield,
     layers: [
@@ -54,7 +54,7 @@ const CAPABILITIES: CapabilityItem[] = [
     subtitle: 'Interactive Topology',
     description:
       'Explore actual incidents, shared entities (vendors, emails, domains, invoice IDs), and verified vs. unverified relationships interactively.',
-    image: '/assets/tunnel-particles.jpg',
+    image: '/assets/capability-constellation.jpg',
     glowColor: 'rgba(129, 140, 248, 0.38)',
     icon: GitBranch,
     layers: [

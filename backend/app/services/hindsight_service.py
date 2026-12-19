@@ -2,6 +2,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, TypeVar
 
+from aiohttp import ClientError
 from hindsight_client import Hindsight
 from hindsight_client_api.exceptions import ApiException
 from hindsight_client_api.models.retain_response import RetainResponse
@@ -36,7 +37,7 @@ class HindsightService:
     def _execute(self, operation: str, call: Callable[[], T]) -> T:
         try:
             return self._executor.submit(call).result()
-        except (ApiException, HTTPError, OSError) as exc:
+        except (ApiException, ClientError, HTTPError, OSError) as exc:
             raise HindsightUnavailable(
                 f"Hindsight {operation} request failed"
             ) from exc

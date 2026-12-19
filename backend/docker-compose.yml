@@ -18,7 +18,9 @@ services:
   hindsight:
     image: images.hindsight.ai/hindsight:latest
     environment:
-      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_API_LLM_API_KEY:?Set an LLM API key in .env}
+      HINDSIGHT_API_LLM_PROVIDER: ${HINDSIGHT_API_LLM_PROVIDER:-${LLM_PROVIDER:-gemini}}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_API_LLM_MODEL:-${GEMINI_MODEL:-gemini-2.5-flash}}
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_API_LLM_API_KEY:-${GEMINI_API_KEY:?Set HINDSIGHT_API_LLM_API_KEY or GEMINI_API_KEY in .env}}
       HINDSIGHT_API_WORKER_ID: trustledger-local
     ports:
       - "127.0.0.1:8888:8888"

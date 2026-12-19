@@ -36,8 +36,9 @@ The response contains a bearer token. If Hindsight is unavailable during
 workspace provisioning, the account is still created and can sign in; the
 registration response reports that memory-dependent features may be degraded.
 `POST /api/auth/demo` provides the demo account only when the backend
-`ENVIRONMENT` is `development`. `GET /api/auth/me` returns the authenticated
-user and organization context.
+`ENVIRONMENT` is `development`. The UI's Demo Analyst button initializes or
+signs in to that account in development. `GET /api/auth/me` returns the
+authenticated user and organization context.
 
 ## Health
 

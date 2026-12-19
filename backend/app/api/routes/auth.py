@@ -2,6 +2,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import (
@@ -144,13 +145,24 @@ def demo_login(
 
     user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
     if user is None:
-        user = _create_tenant_and_user(
-            db,
-            organization_name=DEMO_ORG_NAME,
-            email=DEMO_EMAIL,
-            password=DEMO_PASSWORD,
-            hindsight=hindsight,
-        )
+        try:
+            user = _create_tenant_and_user(
+                db,
+                organization_name=DEMO_ORG_NAME,
+                email=DEMO_EMAIL,
+                password=DEMO_PASSWORD,
+                hindsight=hindsight,
+            )
+        except IntegrityError:
+            db.rollback()
+            user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
+            if user is None:
+                raise
+            if not verify_password(DEMO_PASSWORD, user.hashed_password):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Demo account credentials mismatch",
+                )
     elif not verify_password(DEMO_PASSWORD, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

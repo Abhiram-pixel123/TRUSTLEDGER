@@ -88,8 +88,11 @@ not deleted.
 Copy `backend/.env.example` to `backend/.env` if needed. Set these values
 locally without committing `.env`:
 
-- `HINDSIGHT_API_LLM_API_KEY`: a valid provider key supported by Hindsight.
-  Obtain this from the provider; do not use a placeholder.
+- `HINDSIGHT_API_LLM_PROVIDER`, `HINDSIGHT_API_LLM_MODEL`, and
+  `HINDSIGHT_API_LLM_API_KEY`: the provider, its model, and a valid key
+  supported by Hindsight. Obtain the key from the provider; do not use a
+  placeholder. Compose also accepts the existing `LLM_PROVIDER`,
+  `GEMINI_MODEL`, and `GEMINI_API_KEY` names as fallbacks.
 - `JWT_SECRET_KEY`: a locally generated random secret of at least 32
   characters.
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`: local PostgreSQL

@@ -27,8 +27,10 @@ Prerequisites: Docker Desktop, an LLM API key supported by Hindsight, and
 Python 3.11+ for the CLI and tests.
 
 1. From `backend`, copy `.env.example` to `.env`.
-2. Set `HINDSIGHT_API_LLM_API_KEY` to the key used by the Hindsight server.
-   This is a server-side secret, not a TrustLedger API credential.
+2. Set the Hindsight `HINDSIGHT_API_LLM_PROVIDER`, `HINDSIGHT_API_LLM_MODEL`,
+   and `HINDSIGHT_API_LLM_API_KEY` values. For Gemini, set the provider to
+   `gemini` and use a valid Gemini model and API key. These are server-side
+   settings, not TrustLedger API credentials.
 3. Replace the local-only `POSTGRES_PASSWORD` and generate a random
    `JWT_SECRET_KEY` with at least 32 characters. Keep `.env` out of source
    control.
@@ -106,8 +108,9 @@ reported as degraded.
 Organisation-specific endpoints require a bearer token. Obtain one with
 `POST /api/auth/token`, supplying `email` and `password`; `organization_id`
 may also be supplied when needed. `POST /api/auth/register` provisions a
-workspace and administrator. `POST /api/auth/demo` is available only in the
-development environment.
+workspace and administrator. The UI's Demo Analyst access uses
+`POST /api/auth/demo`, which is available only in the development environment.
+`GET /api/auth/me` returns the authenticated user.
 
 - `GET /api/health`, `GET /api/health/ready`
 - `POST`, `GET /api/incidents`; `GET`, `PATCH /api/incidents/{incident_id}`
