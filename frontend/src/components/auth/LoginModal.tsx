@@ -19,7 +19,6 @@ export function LoginModal({
   onClose,
   onAuthenticated,
 }: LoginModalProps) {
-  const demoEnabled = import.meta.env.DEV
   const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [organizationName, setOrganizationName] = useState('')
   const [email, setEmail] = useState('')
@@ -243,39 +242,37 @@ export function LoginModal({
           </button>
         </div>
 
-        {demoEnabled && (
-          <div className="mt-5 rounded-xl border border-white/10 bg-black/70 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-white">
-                <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-                <span>Demo Analyst Access</span>
-              </div>
-              <span className="font-mono text-[10px] text-neutral-500">
-                POST /api/auth/demo
-              </span>
+        <div className="mt-5 rounded-xl border border-white/10 bg-black/70 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-white">
+              <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+              <span>Demo Analyst Access</span>
             </div>
-
-            <div className="mt-2.5 space-y-1 rounded-lg border border-white/10 bg-neutral-950 px-3 py-2 font-mono text-[11px] text-neutral-300">
-              <p>
-                Email: <span className="text-white">{DEMO_EMAIL}</span>
-              </p>
-              <p>
-                Password: <span className="text-white">{DEMO_PASSWORD}</span>
-              </p>
-            </div>
-
-            <button
-              type="button"
-              disabled={submitting || demoSubmitting}
-              onClick={() => void handleDemoLogin()}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:border-indigo-400/40 hover:bg-white/10 hover:text-white disabled:opacity-50"
-            >
-              {demoSubmitting
-                ? 'Authenticating Demo Session...'
-                : 'Sign in with Demo Account'}
-            </button>
+            <span className="font-mono text-[10px] text-neutral-500">
+              POST /api/auth/demo
+            </span>
           </div>
-        )}
+
+          <div className="mt-2.5 space-y-1 rounded-lg border border-white/10 bg-neutral-950 px-3 py-2 font-mono text-[11px] text-neutral-300">
+            <p>
+              Email: <span className="text-white">{DEMO_EMAIL}</span>
+            </p>
+            <p>
+              Password: <span className="text-white">{DEMO_PASSWORD}</span>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={submitting || demoSubmitting}
+            onClick={() => void handleDemoLogin()}
+            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:border-indigo-400/40 hover:bg-white/10 hover:text-white disabled:opacity-50"
+          >
+            {demoSubmitting
+              ? 'Authenticating Demo Session...'
+              : 'Sign in with Demo Account'}
+          </button>
+        </div>
       </div>
     </div>
   )
