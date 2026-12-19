@@ -25,10 +25,12 @@ def memory_status(
     context: AuthContext = Depends(get_auth_context),
     hindsight: HindsightService = Depends(get_hindsight_service),
 ) -> MemoryStatusResponse:
-    result = hindsight.check_status()
     organization = db.get(Organization, context.organization.id)
     if organization is None:
         raise RuntimeError("Authenticated organization is missing")
+
+    db.commit()
+    result = hindsight.check_status()
 
     if organization.hindsight_status != "ready":
         try:

@@ -91,13 +91,18 @@ def test_memory_status_retries_unavailable_organization_bank(db_engine, tenants)
 
     def override_db():
         with session_factory() as db:
+            db_sessions.append(db)
             yield db
 
+    db_sessions = []
     fake_hindsight = Mock(spec=HindsightService)
-    fake_hindsight.check_status.return_value = {
-        "status": "ok",
-        "api_version": "1.3.2",
-    }
+
+    def check_status():
+        assert db_sessions
+        assert not db_sessions[0].in_transaction()
+        return {"status": "ok", "api_version": "1.3.2"}
+
+    fake_hindsight.check_status.side_effect = check_status
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[get_hindsight_service] = lambda: fake_hindsight
     token = create_access_token(user.id, organization.id)
