@@ -1,0 +1,57 @@
+[
+  {
+    "synthetic": true,
+    "title": "Synthetic supplier bank-detail change request",
+    "description": "A fictional supplier, Northstar Office Supply, requested a change to its payment account through an unusual email from billing@northstar-payments.example. The request has not been verified.",
+    "incident_type": "vendor_payment_fraud",
+    "severity": "high",
+    "entities": [
+      {"entity_type": "vendor", "value": "Northstar Office Supply"},
+      {"entity_type": "email", "value": "billing@northstar-payments.example"}
+    ],
+    "evidence": [
+      {
+        "evidence_type": "email",
+        "description": "Synthetic email requesting an urgent change to supplier payment details.",
+        "source_reference": "demo://incident-a/email-001"
+      }
+    ]
+  },
+  {
+    "synthetic": true,
+    "title": "Synthetic second supplier payment communication",
+    "description": "A fictional supplier, Cedar Peak Components, sent a payment update from billing@northstar-payments.example. The shared sender address is a lead for review, not proof that the suppliers or requests are connected.",
+    "incident_type": "business_email_compromise",
+    "severity": "medium",
+    "entities": [
+      {"entity_type": "vendor", "value": "Cedar Peak Components"},
+      {"entity_type": "email", "value": "billing@northstar-payments.example"}
+    ],
+    "evidence": [
+      {
+        "evidence_type": "email",
+        "description": "Synthetic supplier email reporting updated remittance instructions.",
+        "source_reference": "demo://incident-b/email-001"
+      }
+    ]
+  },
+  {
+    "synthetic": true,
+    "title": "Synthetic invoice with inconsistent supplier details",
+    "description": "A fictional invoice INV-DEMO-302 lists Cedar Peak Components but names Northstar Office Supply in the remittance section. The invoice requires independent verification.",
+    "incident_type": "vendor_payment_fraud",
+    "severity": "high",
+    "entities": [
+      {"entity_type": "vendor", "value": "Cedar Peak Components"},
+      {"entity_type": "vendor", "value": "Northstar Office Supply"},
+      {"entity_type": "invoice_id", "value": "INV-DEMO-302"}
+    ],
+    "evidence": [
+      {
+        "evidence_type": "invoice",
+        "description": "Synthetic invoice containing inconsistent supplier and remittance names.",
+        "source_reference": "demo://incident-c/invoice-001"
+      }
+    ]
+  }
+]

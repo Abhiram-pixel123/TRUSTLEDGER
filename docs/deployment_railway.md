@@ -69,7 +69,25 @@ python -m app.cli create-organization
 
 The command prompts for the organization name, administrator email, and password. Use a unique password and store it in a password manager. The public registration endpoint remains enabled and currently does not verify email addresses; consider restricting access or adding invitation/email verification before opening registration broadly.
 
-## 6. Verify the deployment
+## 6. Restore the demo incidents
+
+After confirming that the existing `TrustLedger Demo Organization` and
+`demo@trustledger.local` account are present, open a shell for the API service
+in Railway and run:
+
+```sh
+python -m app.seed_demo_data
+```
+
+The command loads the packaged copy of `sample_data/demo_incidents.json`. It
+refuses to create or alter organizations and accounts, writes incidents and
+their evidence, entity links, audit records, and Hindsight retention records
+only for the verified demo tenant, and skips incidents already present by
+their stable `demo://` evidence references. Retention uses the demo
+organization's existing Hindsight bank; unavailable Hindsight leaves the
+standard retryable retention status.
+
+## 7. Verify the deployment
 
 Replace `<your-railway-domain>` with the generated frontend domain:
 
