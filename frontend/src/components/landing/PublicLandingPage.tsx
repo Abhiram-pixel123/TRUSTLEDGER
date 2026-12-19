@@ -19,7 +19,7 @@ export function PublicLandingPage({
   demoLoading = false,
   demoError = null,
 }: PublicLandingPageProps) {
-  const demoEnabled = import.meta.env.DEV
+  const demoEnabled = true
 
   return (
     <div className="min-h-screen w-full bg-black text-white">

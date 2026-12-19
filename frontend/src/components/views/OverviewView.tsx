@@ -112,20 +112,16 @@ export function OverviewView({
     setLoading(true)
     setIncidentsError(null)
 
-    try {
-      const ready = await fetchHealthReady()
-      setHealthReady(ready)
-      setBackendReachable(true)
-    } catch (err) {
-      const readiness = readinessFromApiError(err)
-      if (readiness) {
-        setHealthReady(readiness)
+    void fetchHealthReady()
+      .then((ready) => {
+        setHealthReady(ready)
         setBackendReachable(true)
-      } else {
-        setHealthReady(null)
-        setBackendReachable(false)
-      }
-    }
+      })
+      .catch((err: unknown) => {
+        const readiness = readinessFromApiError(err)
+        setHealthReady(readiness)
+        setBackendReachable(readiness !== null)
+      })
 
     if (!token) {
       setIncidents(null)
@@ -135,54 +131,50 @@ export function OverviewView({
       return
     }
 
-    const [incidentsResult, memoryResult] = await Promise.allSettled([
-      fetchIncidents(token, { offset: 0, limit: 100 }),
-      fetchMemoryStatus(token),
-    ])
+    setMemoryStatus(null)
+    void fetchMemoryStatus(token)
+      .then(setMemoryStatus)
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) {
+          onSessionExpired()
+        }
+        setMemoryStatus(null)
+      })
 
-    if (incidentsResult.status === 'fulfilled') {
-      const loadedIncidents = incidentsResult.value
+    try {
+      const loadedIncidents = await fetchIncidents(token, {
+        offset: 0,
+        limit: 100,
+      })
       setIncidents(loadedIncidents)
-      const relResults = await Promise.allSettled(
+      void Promise.allSettled(
         loadedIncidents
           .slice(0, 8)
           .map((inc) => fetchIncidentRelationships(token, inc.id)),
-      )
-      const deduped = new Map<string, RelationshipRead>()
-      for (const r of relResults) {
-        if (r.status === 'fulfilled') {
-          for (const rel of r.value) {
-            deduped.set(rel.id, rel)
+      ).then((relResults) => {
+        const deduped = new Map<string, RelationshipRead>()
+        for (const result of relResults) {
+          if (result.status === 'fulfilled') {
+            for (const relationship of result.value) {
+              deduped.set(relationship.id, relationship)
+            }
           }
         }
-      }
-      setRelationships(Array.from(deduped.values()))
-    } else {
-      const err = incidentsResult.reason
+        setRelationships(Array.from(deduped.values()))
+      })
+    } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         onSessionExpired()
-        setLoading(false)
+        setIncidents(null)
         return
       }
       setIncidents(null)
       setIncidentsError(
         err instanceof Error ? err.message : 'Failed to load incidents.',
       )
+    } finally {
+      setLoading(false)
     }
-
-    if (memoryResult.status === 'fulfilled') {
-      setMemoryStatus(memoryResult.value)
-    } else {
-      const err = memoryResult.reason
-      if (err instanceof ApiError && err.status === 401) {
-        onSessionExpired()
-        setLoading(false)
-        return
-      }
-      setMemoryStatus(null)
-    }
-
-    setLoading(false)
   }, [token, onSessionExpired])
 
   useEffect(() => {
@@ -190,6 +182,10 @@ export function OverviewView({
   }, [loadOverview])
 
   const recentIncidents = incidents ? incidents.slice(0, 8) : []
+  const openIncidentCount =
+    incidents?.filter((incident) => incident.status === 'open').length ?? null
+  const highSeverityIncidentCount =
+    incidents?.filter((incident) => incident.severity === 'high').length ?? null
 
   const orbitalTimelineData = useMemo<TimelineItem[]>(() => {
     if (!incidents || incidents.length === 0) return []
@@ -330,39 +326,39 @@ export function OverviewView({
           </p>
         </div>
 
-        {/* Open Investigations (no list endpoint in backend yet) */}
+        {/* Open incidents are derived from the tenant-scoped incident response. */}
         <div className="rounded-xl border border-slate-800/90 bg-navy-900/90 p-5 shadow-lg shadow-black/20">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-              Open Investigations
+              Open Incidents
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-navy-850 text-slate-400">
               <SearchCheck className="h-4 w-4" />
             </div>
           </div>
           <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-300">
-            —
+            {openIncidentCount ?? '—'}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Unavailable — no investigation list endpoint exposed
+            Current status: open
           </p>
         </div>
 
-        {/* Confirmed Findings (no summary endpoint in backend yet) */}
+        {/* High severity is also derived from the incident response. */}
         <div className="rounded-xl border border-slate-800/90 bg-navy-900/90 p-5 shadow-lg shadow-black/20">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-              Confirmed Findings
+              High-Severity Incidents
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-navy-850 text-slate-400">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
           <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-300">
-            —
+            {highSeverityIncidentCount ?? '—'}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Unavailable — no findings summary endpoint exposed
+            Severity: high
           </p>
         </div>
 

@@ -66,6 +66,16 @@ export function IncidentsView({
     try {
       const data = await fetchIncidents(token, { offset: 0, limit: 100 })
       setIncidents(data)
+      setSelectedId((current) =>
+        current && data.some((incident) => incident.id === current)
+          ? current
+          : (data[0]?.id ?? null),
+      )
+      setSelectedDetail((current) =>
+        data.find((incident) => incident.id === current?.id) ??
+        data[0] ??
+        null,
+      )
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         onSessionExpired()

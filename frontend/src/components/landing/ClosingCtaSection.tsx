@@ -118,7 +118,7 @@ export function ClosingCtaSection({
           Provision an isolated organization workspace, sign in to your
           existing tenant.
           {demoEnabled &&
-            ' You can also launch a development Demo Analyst session.'}
+            ' You can also launch a Demo Analyst session.'}
         </p>
 
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">

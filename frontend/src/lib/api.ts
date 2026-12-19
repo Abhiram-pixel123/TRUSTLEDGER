@@ -17,6 +17,7 @@ import type {
 
 const TOKEN_STORAGE_KEY = 'trustledger_access_token'
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
+const API_REQUEST_TIMEOUT_MS = 15_000
 
 export class ApiError extends Error {
   status: number
@@ -102,36 +103,67 @@ async function request<T>(
     mergedHeaders.set('Authorization', `Bearer ${token}`)
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: mergedHeaders,
-  })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    API_REQUEST_TIMEOUT_MS,
+  )
 
-  const text = await response.text()
-  let parsed: unknown = null
-  if (text) {
-    try {
-      parsed = JSON.parse(text)
-    } catch {
-      parsed = text
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: mergedHeaders,
+      signal: controller.signal,
+    })
+
+    const text = await response.text()
+    let parsed: unknown = null
+    if (text) {
+      try {
+        parsed = JSON.parse(text)
+      } catch {
+        parsed = text
+      }
     }
-  }
 
-  if (!response.ok) {
-    const detail =
-      typeof parsed === 'object' && parsed !== null && 'detail' in parsed
-        ? (parsed as { detail: unknown }).detail
-        : parsed
-    const message =
-      typeof detail === 'string' && detail.trim().length > 0
-        ? detail
-        : response.status >= 500 && !text
-          ? 'Cannot reach the TrustLedger backend API on port 8000. Start the backend server and try again.'
-          : `Request failed with status ${response.status}`
-    throw new ApiError(response.status, message, detail)
-  }
+    if (!response.ok) {
+      const detail =
+        typeof parsed === 'object' && parsed !== null && 'detail' in parsed
+          ? (parsed as { detail: unknown }).detail
+          : parsed
+      const isHtml =
+        typeof detail === 'string' &&
+        /^\s*(?:<!doctype\s+html|<html\b)/i.test(detail)
+      const message =
+        typeof detail === 'string' && detail.trim().length > 0 && !isHtml
+          ? detail
+          : response.status >= 500
+            ? `The TrustLedger API returned HTTP ${response.status}. Please try again.`
+            : `Request failed with status ${response.status}`
+      throw new ApiError(response.status, message, detail)
+    }
 
-  return parsed as T
+    return parsed as T
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        0,
+        `The TrustLedger API request timed out after ${
+          API_REQUEST_TIMEOUT_MS / 1000
+        } seconds. Please try again.`,
+      )
+    }
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        0,
+        'Unable to reach the TrustLedger API. Please try again.',
+        error,
+      )
+    }
+    throw error
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 export async function login(payload: LoginRequest): Promise<TokenResponse> {
